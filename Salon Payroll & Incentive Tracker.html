@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salon Payroll & Incentive Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--bg:#f2f2f2;--card:#fff;--tx:#222;--mu:#666;--bd:#d9d9d9;--ac:#1f3a5f;--ac2:#eef1f5;--ok:#1e7a3c;--er:#b3261e;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1b1b;--card:#262626;--tx:#eee;--mu:#9a9a9a;--bd:#3a3a3a;--ac:#4f6f9f;--ac2:#2e3238;--ok:#5cc07c;--er:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1b1b1b;--card:#262626;--tx:#eee;--mu:#9a9a9a;--bd:#3a3a3a;--ac:#4f6f9f;--ac2:#2e3238;--ok:#5cc07c;--er:#ff8a80;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:16px;margin-bottom:14px}
+h1,h2,h3{margin:0 0 10px;font-weight:650}h1{font-size:22px}h2{font-size:17px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 14px;border-radius:4px;cursor:pointer;font:inherit}
+.tab.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:12px}.stat b{display:block;font-size:20px}.stat span{color:var(--mu);font-size:12px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end}
+label{display:block;font-size:12px;color:var(--mu);margin-bottom:3px}
+input,select{width:100%;padding:9px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+button.b{background:var(--ac);color:#fff;border:0;padding:10px 16px;border-radius:9px;cursor:pointer;font:inherit;font-weight:600}
+button.g{background:transparent;color:var(--mu);border:1px solid var(--bd);padding:5px 10px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+button.g.d{color:var(--er)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:560px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{font-size:12px;color:var(--mu);font-weight:600}
+td.n,th.n{text-align:right}.mu{color:var(--mu)}.ok{color:var(--ok);font-weight:600}.er{color:var(--er)}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden}.th{border:0;background:transparent;color:var(--mu);padding:7px 10px;cursor:pointer;display:flex;align-items:center}.th.on{background:var(--ac);color:#fff}
+.pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:10px;width:262px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.ov{position:fixed;inset:0;z-index:25}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.mg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.cg button,.mg button{border:0;background:transparent;color:var(--tx);padding:7px 0;border-radius:4px;cursor:pointer;font:inherit;font-size:13px}
+.cg button.in,.mg button.in{background:var(--ac);color:#fff}.cg button.td{outline:1px solid var(--ac)}.cg span{font-size:11px;color:var(--mu);padding:4px 0}
+.login{max-width:380px;margin:9vh auto}
+.note{font-size:12px;color:var(--mu);margin-top:8px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const {useState,useEffect,useMemo,useRef}=React, h=React.createElement;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const inr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const today=()=>new Date().toISOString().slice(0,10);
+const rate=(t,v)=>t==='fix'?inr(v)+' fixed':t==='none'?'—':v+'%';
+const sha=async s=>{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')};
+const wait=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+
+/* ---------- storage: claude db (private to owner) with localStorage fallback ---------- */
+let ref=null;
+async function loadData(){
+  try{
+    if(window.claude){
+      const u=await wait(claude.use('user'),5000), db=await wait(claude.use('db'),5000);
+      if(u&&db){const id=await u.id();ref=db.collection('data/users/'+id).doc('salon');const s=await ref.get();return s.exists?s.data():null}
+    }
+  }catch(e){ref=null}
+  try{const r=localStorage.getItem('salon');return r?JSON.parse(r):null}catch(e){return null}
+}
+async function saveData(d){
+  if(ref){try{await ref.set(d);return}catch(e){}}
+  try{localStorage.setItem('salon',JSON.stringify(d))}catch(e){}
+}
+
+/* ---------- small UI helpers ---------- */
+const Field=(label,el)=>h('div',null,h('label',null,label),el);
+const Inp=(v,set,p={})=>h('input',{value:v,onChange:e=>set(e.target.value),...p});
+
+/* Fixed salon + fixed owner login. Change SALON_NAME here; ask to change the password. */
+const SALON_NAME='Your Salon Name';
+const LOGIN={u:'owner',hash:'4ee2dbdcd07d64be3e6f9ee77369b05c8b869151166b8ffafa87295cda67e08b'};
+const getTheme=()=>{try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')return t}catch(e){}return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'};
+let THEME=getTheme();
+document.documentElement.setAttribute('data-theme',THEME);
+const ico={width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true};
+const SUN=()=>h('svg',ico,h('circle',{cx:12,cy:12,r:4}),h('path',{d:'M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'}));
+const MOON=()=>h('svg',ico,h('path',{d:'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z'}));
+function Theme(){
+  const [t,setT]=useState(THEME);
+  const set=v=>{THEME=v;setT(v);document.documentElement.setAttribute('data-theme',v);try{localStorage.setItem('theme',v)}catch(e){}};
+  const B=(v,label,icon)=>h('button',{type:'button',className:'th'+(t===v?' on':''),title:label,'aria-label':label,onClick:()=>set(v)},icon());
+  return h('div',{className:'seg'},B('light','Light theme',SUN),B('dark','Dark theme',MOON));
+}
+function Auth({onDone}){
+  const [u,setU]=useState(''),[p,setP]=useState(''),[err,setErr]=useState('');
+  const go=async e=>{e.preventDefault();setErr('');
+    const ok=u.trim()===LOGIN.u&&(await sha(p))===LOGIN.hash;
+    ok?onDone():setErr('Wrong username or password.');};
+  return h('div',{className:'wrap'},h('form',{className:'card login',onSubmit:go},
+    h('div',{style:{textAlign:'right'}},h(Theme)),
+    h('h1',null,SALON_NAME),
+    h('p',{className:'mu'},'Sign in to continue.'),
+    h('div',{className:'f',style:{gridTemplateColumns:'1fr'}},
+      Field('Username',Inp(u,setU,{autoComplete:'username'})),
+      Field('Password',Inp(p,setP,{type:'password',autoComplete:'current-password'})),
+      h('button',{className:'b',type:'submit'},'Sign in')),
+    err&&h('p',{className:'er'},err)));
+}
+
+function Workers({data,upd}){
+  const blank={name:'',phone:'',role:'Stylist',salary:'',pct:'10',ptype:'pct',joined:today()};
+  const [f,setF]=useState(blank),[edit,setEdit]=useState(null);
+  const s=k=>v=>setF(x=>({...x,[k]:v}));
+  const save=e=>{e.preventDefault();if(!f.name.trim())return;
+    const w={...f,name:f.name.trim(),salary:+f.salary||0,pct:+f.pct||0};
+    upd(d=>({...d,workers:edit?d.workers.map(x=>x.id===edit?{...x,...w}:x):[...d.workers,{id:uid(),...w}]}));
+    setF(blank);setEdit(null)};
+  const del=w=>confirm('Remove '+w.name+'? Their past entries are kept.')&&upd(d=>({...d,workers:d.workers.filter(x=>x.id!==w.id)}));
+  return h('div',null,
+    h('form',{className:'card',onSubmit:save},h('h2',null,edit?'Edit worker':'Add worker'),
+      h('div',{className:'f'},
+        Field('Name',Inp(f.name,s('name'))),Field('Phone',Inp(f.phone,s('phone'),{type:'tel'})),
+        Field('Role',Inp(f.role,s('role'))),Field('Monthly salary (₹)',Inp(f.salary,s('salary'),{type:'number',min:0})),
+        Field('Default incentive type',h('select',{value:f.ptype,onChange:e=>s('ptype')(e.target.value)},h('option',{value:'pct'},'Percentage (%)'),h('option',{value:'fix'},'Fixed amount (₹ per customer)'))),
+        Field(f.ptype==='fix'?'Default fixed amount (₹)':'Default incentive %',Inp(f.pct,s('pct'),{type:'number',min:0,step:'0.5'})),
+        Field('Joined on',Inp(f.joined,s('joined'),{type:'date'})),
+        h('div',{style:{display:'flex',gap:8}},h('button',{className:'b',type:'submit'},edit?'Update':'Add worker'),
+          edit&&h('button',{type:'button',className:'g',onClick:()=>{setEdit(null);setF(blank)}},'Cancel')))),
+    h('div',{className:'card'},h('h2',null,'Workers ('+data.workers.length+')'),
+      data.workers.length?h('div',{className:'tw'},h('table',null,
+        h('thead',null,h('tr',null,['Name','Role','Phone','Joined'].map(x=>h('th',{key:x},x)),h('th',{className:'n'},'Salary'),h('th',{className:'n'},'Incentive'),h('th'))),
+        h('tbody',null,data.workers.map(w=>h('tr',{key:w.id},h('td',null,w.name),h('td',null,w.role),h('td',null,w.phone||'—'),h('td',null,w.joined),
+          h('td',{className:'n'},inr(w.salary)),h('td',{className:'n'},rate(w.ptype||'pct',w.pct)),
+          h('td',{className:'n'},h('button',{className:'g',onClick:()=>{setEdit(w.id);setF({...w,salary:String(w.salary),pct:String(w.pct),ptype:w.ptype||'pct'});scrollTo(0,0)}},'Edit'),' ',h('button',{className:'g d',onClick:()=>del(w)},'Remove')))))))
+      :h('p',{className:'mu'},'No workers yet — add your first one above.')));
+}
+
+function Export({title,file,head,body,money}){
+  const [msg,setMsg]=useState('');
+  const save=async(name,data)=>{try{const d=await claude.use('downloads');if(!d)return setMsg('Download is not available here.');await d.save({filename:name,data});setMsg('')}catch(e){setMsg(e&&e.code==='declined'?'':'Could not download.')}};
+  const csv=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';save(file+'.csv','\ufeff'+[head,...body].map(r=>r.map(q).join(',')).join('\r\n'))};
+  const pdf=()=>{try{const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape'});doc.setFontSize(14);doc.text(title,14,16);
+    doc.autoTable({head:[head],body:body.map(r=>r.map((c,i)=>money.includes(i)&&typeof c==='number'?'Rs. '+Math.round(c).toLocaleString('en-IN'):c)),startY:22,styles:{fontSize:9},headStyles:{fillColor:[31,58,95]}});
+    save(file+'.pdf',doc.output('arraybuffer'))}catch(e){setMsg('Could not build the PDF.')}};
+  return h('div',{style:{display:'flex',gap:8,alignItems:'center',margin:'0 0 10px',flexWrap:'wrap'}},h('button',{className:'g',onClick:csv},'Download CSV'),h('button',{className:'g',onClick:pdf},'Download PDF'),msg&&h('span',{className:'er'},msg));
+}
+
+function Customers({data,upd,month,from,to}){
+  const [f,setF]=useState({date:today(),worker:'',customer:'',service:'',amount:'',pct:'',ptype:''});
+  const s=k=>v=>setF(x=>({...x,[k]:v}));
+  const w=data.workers.find(x=>x.id===f.worker);
+  useEffect(()=>{if(from===to)setF(v=>({...v,date:from}))},[from,to]);
+  const wt=w?(w.ptype||'pct'):'pct', type=f.ptype||wt;
+  const val=f.pct!==''?+f.pct:(w&&type===wt?+w.pct:0);
+  const inc=type==='none'?0:type==='fix'?val:(+f.amount||0)*val/100;
+  const pick=id=>setF(v=>({...v,worker:id,pct:'',ptype:''}));
+  const add=e=>{e.preventDefault();if(!w||!(+f.amount>0))return;
+    upd(d=>({...d,entries:[{id:uid(),date:f.date,worker:w.id,customer:f.customer.trim(),service:f.service.trim(),amount:+f.amount,pct:type==='none'?0:val,ptype:type,incentive:inc},...d.entries]}));
+    setF(v=>({...v,customer:'',service:'',amount:''}))};
+  const list=data.entries.filter(x=>x.date>=from&&x.date<=to).sort((a,b)=>b.date.localeCompare(a.date));
+  const sb=list.reduce((t,x)=>t+x.amount,0), si=list.reduce((t,x)=>t+x.incentive,0);
+  const nm=id=>(data.workers.find(x=>x.id===id)||{name:'(removed)'}).name;
+  return h('div',null,
+    h('form',{className:'card',onSubmit:add},h('h2',null,'Log a customer'),
+      !data.workers.length&&h('p',{className:'er'},'Add a worker first (Workers tab).'),
+      h('div',{className:'f'},
+        Field('Date',Inp(f.date,s('date'),{type:'date'})),
+        Field('Worker',h('select',{value:f.worker,onChange:e=>pick(e.target.value)},h('option',{value:''},'Select…'),data.workers.map(x=>h('option',{key:x.id,value:x.id},x.name)))),
+        Field('Customer',Inp(f.customer,s('customer'),{placeholder:'Name (optional)'})),
+        Field('Service',Inp(f.service,s('service'),{placeholder:'Haircut, facial…'})),
+        Field('Bill amount (₹)',Inp(f.amount,s('amount'),{type:'number',min:0})),
+        Field('Incentive type',h('select',{value:f.ptype,onChange:e=>setF(v=>({...v,ptype:e.target.value,pct:''}))},h('option',{value:''},'Worker default'),h('option',{value:'pct'},'Percentage (%)'),h('option',{value:'fix'},'Fixed amount (₹)'),h('option',{value:'none'},'No incentive'))),
+        type!=='none'&&Field(type==='fix'?'Fixed amount (₹)':'Incentive %',Inp(f.pct,s('pct'),{type:'number',min:0,step:'0.5',placeholder:w&&type===wt?String(w.pct):''})),
+        h('div',null,h('div',{className:'mu',style:{marginBottom:6}},'Incentive: ',h('b',{className:'ok'},inr(inc))),h('button',{className:'b',type:'submit'},'Add entry')))),
+    h('div',{className:'card'},h('h2',null,'Entries for '+month+' ('+list.length+')'),h('p',{className:'mu',style:{marginTop:-4}},'Bill '+inr(sb)+' · Incentive '+inr(si)+' · Revenue '+inr(sb-si)),
+      list.length>0&&h(Export,{title:SALON_NAME+' - Customer entries '+month,file:'entries_'+month.replace(/\s+/g,'_'),money:[4,5,6],
+        head:['Date','Worker','Customer','Service','Bill','Incentive','Revenue'],
+        body:[...list.map(e=>[e.date,nm(e.worker),e.customer||'',e.service||'',e.amount,e.incentive,e.amount-e.incentive]),['Total','','','',sb,si,sb-si]]}),
+      list.length?h('div',{className:'tw'},h('table',null,
+        h('thead',null,h('tr',null,['Date','Worker','Customer','Service'].map(x=>h('th',{key:x},x)),h('th',{className:'n'},'Bill'),h('th',{className:'n'},'Incentive'),h('th',{className:'n'},'Revenue'),h('th'))),
+        h('tbody',null,list.slice(0,200).map(e=>h('tr',{key:e.id},h('td',null,e.date),h('td',null,nm(e.worker)),h('td',null,e.customer||'—'),h('td',null,e.service||'—'),
+          h('td',{className:'n'},inr(e.amount)),h('td',{className:'n'},inr(e.incentive)),h('td',{className:'n ok'},h('b',null,inr(e.amount-e.incentive))),
+          h('td',{className:'n'},h('button',{className:'g d',onClick:()=>confirm('Delete this entry?')&&upd(d=>({...d,entries:d.entries.filter(x=>x.id!==e.id)}))},'✕')))))))
+      :h('p',{className:'mu'},'No entries for this period.')));
+}
+
+function Payroll({data,upd,month,rows,tot}){
+  const setAdv=(id,v)=>upd(d=>({...d,adv:{...d.adv,[month+'|'+id]:+v||0}}));
+  return h('div',{className:'card'},h('h2',null,'Payroll for '+month),
+    rows.length>0&&h(Export,{title:SALON_NAME+' - Payroll '+month,file:'payroll_'+month,money:[2,3,4,5,6],
+      head:['Worker','Customers','Bill total','Salary','Incentive','Advance','Net payable'],
+      body:[...rows.map(r=>[r.w.name,r.n,r.rev,r.w.salary,r.inc,r.adv,r.net]),['Total',tot.n,tot.rev,tot.sal,tot.inc,rows.reduce((t,r)=>t+r.adv,0),tot.net]]}),
+    rows.length?h('div',{className:'tw'},h('table',null,
+      h('thead',null,h('tr',null,h('th',null,'Worker'),['Customers','Bill total','Salary','Incentive','Advance / deduction','Net payable'].map(x=>h('th',{key:x,className:'n'},x)))),
+      h('tbody',null,rows.map(r=>h('tr',{key:r.w.id},h('td',null,r.w.name),h('td',{className:'n'},r.n),h('td',{className:'n'},inr(r.rev)),h('td',{className:'n'},inr(r.w.salary)),
+        h('td',{className:'n ok'},inr(r.inc)),
+        h('td',{className:'n'},h('input',{type:'number',min:0,defaultValue:r.adv||'',key:month+r.w.id,style:{width:110,textAlign:'right'},onBlur:e=>setAdv(r.w.id,e.target.value)})),
+        h('td',{className:'n'},h('b',null,inr(r.net))))),
+        h('tr',null,h('td',null,h('b',null,'Total')),h('td',{className:'n'},tot.n),h('td',{className:'n'},inr(tot.rev)),h('td',{className:'n'},inr(tot.sal)),h('td',{className:'n ok'},inr(tot.inc)),h('td',null),h('td',{className:'n'},h('b',null,inr(tot.net)))))))
+    :h('p',{className:'mu'},'Add workers to see payroll.'),
+    h('p',{className:'note'},'Net payable = monthly salary + incentive − advance/deduction.'));
+}
+
+function Dashboard({rows,tot,month}){
+  return h('div',null,h('div',{className:'grid',style:{marginBottom:14}},
+    [['Total bill',inr(tot.rev)],['Customers',tot.n],['Incentive given',inr(tot.inc)],['Revenue (bill − incentive)',inr(tot.rev-tot.inc)]].map(([a,b])=>h('div',{className:'stat',key:a},h('b',null,b),h('span',null,a+' · '+month)))),
+    h('div',{className:'card'},h('h2',null,'Top performers'),
+      rows.some(r=>r.n)?h('div',{className:'tw'},h('table',null,h('thead',null,h('tr',null,h('th',null,'Worker'),h('th',{className:'n'},'Customers'),h('th',{className:'n'},'Bill'),h('th',{className:'n'},'Incentive'),h('th',{className:'n'},'Revenue'))),
+        h('tbody',null,[...rows].sort((a,b)=>b.rev-a.rev).map(r=>h('tr',{key:r.w.id},h('td',null,r.w.name),h('td',{className:'n'},r.n),h('td',{className:'n'},inr(r.rev)),h('td',{className:'n'},inr(r.inc)),h('td',{className:'n ok'},h('b',null,inr(r.rev-r.inc))))))))
+      :h('p',{className:'mu'},'No customer entries this month yet.')));
+}
+
+const CAL=()=>h('svg',ico,h('rect',{x:3,y:4,width:18,height:18,rx:2}),h('path',{d:'M16 2v4M8 2v4M3 10h18'}));
+function Cal({mode,day,setDay,rng,month,period}){
+  const [open,setOpen]=useState(false),[vy,setVy]=useState(+day.slice(0,4)),[vm,setVm]=useState(+day.slice(5,7)-1);
+  useEffect(()=>{setVy(+day.slice(0,4));setVm(+day.slice(5,7)-1)},[day,open]);
+  const pad=n=>String(n).padStart(2,'0'),MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const nav=n=>{if(mode==='month')return setVy(vy+n);const x=new Date(Date.UTC(vy,vm+n,1));setVy(x.getUTCFullYear());setVm(x.getUTCMonth())};
+  const lead=(new Date(Date.UTC(vy,vm,1)).getUTCDay()+6)%7,dim=new Date(Date.UTC(vy,vm+1,0)).getUTCDate(),t=today();
+  const body=mode==='month'
+    ?h('div',{className:'mg'},MN.map((m,i)=>h('button',{type:'button',key:m,className:vy+'-'+pad(i+1)===month?'in':'',onClick:()=>{setDay(vy+'-'+pad(i+1)+'-01');setOpen(false)}},m)))
+    :h('div',{className:'cg'},['M','T','W','T','F','S','S'].map((d,i)=>h('span',{key:'h'+i},d)),
+      Array.from({length:lead},(_,i)=>h('span',{key:'e'+i})),
+      Array.from({length:dim},(_,i)=>{const ds=vy+'-'+pad(vm+1)+'-'+pad(i+1);return h('button',{type:'button',key:ds,className:(ds>=rng[0]&&ds<=rng[1]?'in':'')+(ds===t?' td':''),onClick:()=>{setDay(ds);setOpen(false)}},i+1)}));
+  return h('div',{style:{position:'relative'}},
+    h('button',{type:'button',className:'g',onClick:()=>setOpen(!open),style:{display:'flex',gap:6,alignItems:'center'}},CAL(),period.replace(' to ',' – ')),
+    open&&h('div',{className:'ov',onClick:()=>setOpen(false)}),
+    open&&h('div',{className:'pop'},h('div',{style:{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8}},
+      h('button',{type:'button',className:'g',onClick:()=>nav(-1)},'‹'),h('b',null,mode==='month'?vy:MN[vm]+' '+vy),h('button',{type:'button',className:'g',onClick:()=>nav(1)},'›')),body));
+}
+
+function App(){
+  const [data,setData]=useState(undefined),[logged,setLogged]=useState(false),[tab,setTab]=useState('dash'),[mode,setMode]=useState('day'),[day,setDay]=useState(today());
+  const month=day.slice(0,7);
+  const rng=(()=>{if(mode==='day')return[day,day];if(mode==='month')return[month+'-01',month+'-31'];const d=new Date(day+'T00:00:00Z'),k=(d.getUTCDay()+6)%7,a=new Date(d.getTime()-k*864e5),b=new Date(a.getTime()+6*864e5);return[a.toISOString().slice(0,10),b.toISOString().slice(0,10)]})();
+  const period=mode==='day'?day:mode==='month'?month:rng[0]+' to '+rng[1];
+  const dr=useRef(null);
+  useEffect(()=>{loadData().then(d=>{d=d||{workers:[],entries:[],adv:{}};dr.current=d;setData(d)})},[]);
+  const upd=fn=>{const n=fn(dr.current);dr.current=n;setData(n);saveData(n)};
+  const calc=(a,b)=>{
+    if(!data)return{rows:[],tot:{}};
+    const by={};data.entries.forEach(e=>{if(e.date>=a&&e.date<=b){const b=by[e.worker]||(by[e.worker]={n:0,rev:0,inc:0});b.n++;b.rev+=e.amount;b.inc+=e.incentive}});
+    const rows=data.workers.map(w=>{const b=by[w.id]||{n:0,rev:0,inc:0},adv=data.adv[month+'|'+w.id]||0;return{w,...b,adv,net:w.salary+b.inc-adv}});
+    const tot=rows.reduce((t,r)=>({n:t.n+r.n,rev:t.rev+r.rev,inc:t.inc+r.inc,sal:t.sal+r.w.salary,net:t.net+r.net}),{n:0,rev:0,inc:0,sal:0,net:0});
+    return{rows,tot}};
+  const dash=useMemo(()=>calc(rng[0],rng[1]),[data,rng[0],rng[1]]), pay=useMemo(()=>calc(month+'-01',month+'-31'),[data,month]);
+  if(data===undefined)return h('div',{className:'wrap'},h('p',{className:'mu'},'Loading…'));
+  if(!logged)return h(Auth,{onDone:()=>setLogged(true)});
+  const T=[['dash','Dashboard'],['cust','Customers'],['work','Workers'],['pay','Payroll']];
+  return h('div',{className:'wrap'},
+    h('div',{className:'top'},h('h1',null,SALON_NAME),
+      h('div',{style:{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap'}},h('select',{value:mode,onChange:e=>setMode(e.target.value),style:{width:100}},h('option',{value:'day'},'Day'),h('option',{value:'week'},'Week'),h('option',{value:'month'},'Month')),h(Cal,{mode,day,setDay,rng,month,period}),mode!=='month'&&h('button',{className:'g',onClick:()=>setDay(today())},'Today'),h(Theme),h('button',{className:'g',onClick:()=>setLogged(false)},'Log out'))),
+    h('div',{className:'tabs'},T.map(([k,l])=>h('button',{key:k,className:'tab'+(tab===k?' on':''),onClick:()=>setTab(k)},l))),
+    tab==='dash'&&h(Dashboard,{rows:dash.rows,tot:dash.tot,month:period}),tab==='cust'&&h(Customers,{data,upd,month:period,from:rng[0],to:rng[1]}),
+    tab==='work'&&h(Workers,{data,upd}),tab==='pay'&&h(Payroll,{data,upd,month,rows:pay.rows,tot:pay.tot}));
+}
+ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+</script>
+</body>
+</html>
