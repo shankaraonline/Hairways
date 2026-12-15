@@ -60,15 +60,16 @@ export default function AdminPanel({ onLogout }) {
             periodLabel={periodLabel}
           />
 
-          {mode !== 'month' && (
-            <button
-              type="button"
-              className="btn-hdr btn-hdr-ghost"
-              onClick={() => setDay(todayLocal())}
-            >
-              Today
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn-hdr btn-hdr-ghost"
+            onClick={() => {
+              setMode('day');
+              setDay(todayLocal());
+            }}
+          >
+            Today
+          </button>
         </div>
       </div>
 
