@@ -34,7 +34,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
   const getX = (i) => (series.length > 1 ? padL + i * xStep : padL + plotW / 2);
   const getY = (val) => padT + plotH - (val / maxVal) * plotH;
 
-  // Running average line for smooth multi-line analytics look
   let runningSum = 0;
   const avgSeries = series.map((d, i) => {
     runningSum += d.billAmount;
@@ -92,7 +91,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
         </div>
       </div>
 
-      {/* Legend */}
       <div style={{ display: 'flex', gap: 16, fontSize: 12, marginBottom: 8, flexWrap: 'wrap' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 12, height: 3, background: '#22c55e', display: 'inline-block', borderRadius: 2 }} />
@@ -117,7 +115,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             </linearGradient>
           </defs>
 
-          {/* Horizontal Gridlines & Y-Axis Labels */}
           {yTicks.map((t, idx) => (
             <g key={idx}>
               <line
@@ -141,10 +138,10 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             </g>
           ))}
 
-          {/* Vertical Gridlines & X-Axis Labels */}
           {series.map((d, i) => {
             const x = getX(i);
-            const showLabel = series.length <= 10 || i % Math.ceil(series.length / 8) === 0 || i === series.length - 1;
+            const showLabel =
+              series.length <= 10 || i % Math.ceil(series.length / 8) === 0 || i === series.length - 1;
             return (
               <g key={d.date}>
                 <line
@@ -171,10 +168,8 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             );
           })}
 
-          {/* Subtle green area under Bill Amount */}
           {areaPoints && <polygon points={areaPoints} fill="url(#billAreaGrad)" />}
 
-          {/* Moving Avg Line (Pink/Red) */}
           {series.length > 1 && (
             <polyline
               fill="none"
@@ -186,7 +181,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             />
           )}
 
-          {/* Net Revenue Line (Blue) */}
           {series.length > 1 && (
             <polyline
               fill="none"
@@ -198,7 +192,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             />
           )}
 
-          {/* Bill Amount Line (Green) */}
           {series.length > 1 && (
             <polyline
               fill="none"
@@ -210,7 +203,6 @@ function BillTrendChart({ series, totalBill, prevBill }) {
             />
           )}
 
-          {/* Data Points & Hover Targets */}
           {series.map((d, i) => {
             const x = getX(i);
             const y = getY(d.billAmount);
@@ -311,36 +303,13 @@ export default function AdminDashboard({ from, to, periodLabel, onAuthError }) {
   if (err) return <div className="card"><p className="er">{err}</p></div>;
   if (!data) return null;
 
-  const { summary, billSeries, topEmployees = [], topService, employeeStats = [], serviceStats = [] } = data;
+  const { summary, billSeries, topService, employeeStats = [], serviceStats = [] } = data;
   const custDiff = summary.totalCustomers - (summary.prevCustomers || 0);
 
   return (
     <div>
-      {/* Two-Column Executive Overview */}
+      {/* Two-Column Overview: Left = Revenue, Customers, Most Provided Service | Right = Bill Trend Graph */}
       <div className="dash-split">
-        {/* LEFT SIDE: Bill Amount Graph + Number of Customers Served */}
-        <div className="dash-col">
-          <div className="card" style={{ marginBottom: 0 }}>
-            <h2>Bill Amount Trend · {periodLabel}</h2>
-            <BillTrendChart
-              series={billSeries}
-              totalBill={summary.totalBill}
-              prevBill={summary.prevBill}
-            />
-          </div>
-
-          <div className="stat">
-            <span>Customers Served · {periodLabel}</span>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
-              <b style={{ fontSize: 30, marginBottom: 0 }}>{summary.totalCustomers}</b>
-              <span className={custDiff >= 0 ? 'ok' : 'er'} style={{ fontSize: 13 }}>
-                {custDiff >= 0 ? '▲' : '▼'} {Math.abs(custDiff)} vs previous ({summary.prevCustomers || 0})
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT SIDE: Total Revenue Generated + Top Employees 1, 2, 3 + Most Provided Service */}
         <div className="dash-col">
           <div className="highlight-card">
             <div className="label">Total Revenue Generated · {periodLabel}</div>
@@ -353,36 +322,14 @@ export default function AdminDashboard({ from, to, periodLabel, onAuthError }) {
             </div>
           </div>
 
-          <div className="card" style={{ marginBottom: 0 }}>
-            <h2>Top Employees (1, 2, 3)</h2>
-            {topEmployees.length > 0 ? (
-              <div className="rank-list">
-                {topEmployees.map((emp, idx) => (
-                  <div
-                    key={emp.employeeId}
-                    className={`rank-item ${idx === 0 ? 'rank-1' : ''}`}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="rank-num">#{idx + 1}</span>
-                      <div>
-                        <div style={{ fontWeight: 700 }}>{emp.name}</div>
-                        <div className="mu" style={{ fontSize: 12 }}>
-                          {emp.customers} customers
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontWeight: 700 }}>{inr(emp.billAmount)}</div>
-                      <div className="ok" style={{ fontSize: 12 }}>
-                        Rev {inr(emp.netRevenue)}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="mu" style={{ marginBottom: 0 }}>No employee entries for this period yet.</p>
-            )}
+          <div className="stat">
+            <span>Customers Served · {periodLabel}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 6 }}>
+              <b style={{ fontSize: 30, marginBottom: 0 }}>{summary.totalCustomers}</b>
+              <span className={custDiff >= 0 ? 'ok' : 'er'} style={{ fontSize: 13 }}>
+                {custDiff >= 0 ? '▲' : '▼'} {Math.abs(custDiff)} vs previous ({summary.prevCustomers || 0})
+              </span>
+            </div>
           </div>
 
           <div className="card" style={{ marginBottom: 0 }}>
@@ -406,9 +353,18 @@ export default function AdminDashboard({ from, to, periodLabel, onAuthError }) {
             )}
           </div>
         </div>
+
+        <div className="card" style={{ marginBottom: 0 }}>
+          <h2>Bill Amount Trend · {periodLabel}</h2>
+          <BillTrendChart
+            series={billSeries}
+            totalBill={summary.totalBill}
+            prevBill={summary.prevBill}
+          />
+        </div>
       </div>
 
-      {/* Detailed Tables Below */}
+      {/* Employee Performance List with Top 1, 2, 3 Badges */}
       <div className="card">
         <h2>Employee Performance</h2>
         {employeeStats.some((r) => r.customers > 0) ? (
@@ -430,7 +386,9 @@ export default function AdminDashboard({ from, to, periodLabel, onAuthError }) {
                     <td>{r.customers > 0 ? `#${idx + 1}` : '—'}</td>
                     <td>
                       <b>{r.name}</b>{' '}
-                      {idx === 0 && r.customers > 0 && <span className="badge ok">Top</span>}
+                      {r.customers > 0 && idx === 0 && <span className="badge ok">Top #1</span>}
+                      {r.customers > 0 && idx === 1 && <span className="badge">Top #2</span>}
+                      {r.customers > 0 && idx === 2 && <span className="badge">Top #3</span>}
                     </td>
                     <td className="n">{r.customers}</td>
                     <td className="n">{inr(r.billAmount)}</td>

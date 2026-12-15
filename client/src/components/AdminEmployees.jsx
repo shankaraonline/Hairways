@@ -11,8 +11,6 @@ const BLANK_EMP = {
 
 export default function AdminEmployees({ onAuthError }) {
   const [employees, setEmployees] = useState([]);
-  const [services, setServices] = useState([]);
-  const [newService, setNewService] = useState('');
   const [form, setForm] = useState(BLANK_EMP);
   const [editId, setEditId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,50 +18,22 @@ export default function AdminEmployees({ onAuthError }) {
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
-  const loadAll = async () => {
+  const loadEmployees = async () => {
     try {
       setErr('');
-      const [empList, svcList] = await Promise.all([api.getEmployees(), api.getRoles()]);
+      const empList = await api.getEmployees();
       setEmployees(empList);
-      setServices(svcList);
     } catch (e) {
       if (e.status === 401 || e.status === 403) onAuthError?.();
-      else setErr(e.message || 'Failed to load data.');
+      else setErr(e.message || 'Failed to load employees.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadAll();
+    loadEmployees();
   }, []);
-
-  const handleAddService = async (e) => {
-    e.preventDefault();
-    if (!newService.trim()) return;
-    setErr('');
-    setMsg('');
-    try {
-      const created = await api.createRole(newService.trim());
-      setServices((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
-      setNewService('');
-      setMsg(`Service "${created.name}" added.`);
-    } catch (e) {
-      if (e.status === 401 || e.status === 403) onAuthError?.();
-      else setErr(e.message || 'Could not add service.');
-    }
-  };
-
-  const handleDeleteService = async (svc) => {
-    if (!window.confirm(`Remove service "${svc.name}"?`)) return;
-    try {
-      await api.deleteRole(svc._id);
-      setServices((prev) => prev.filter((x) => x._id !== svc._id));
-    } catch (e) {
-      if (e.status === 401 || e.status === 403) onAuthError?.();
-      else setErr(e.message || 'Could not remove service.');
-    }
-  };
 
   const handleSaveEmployee = async (e) => {
     e.preventDefault();
@@ -117,50 +87,6 @@ export default function AdminEmployees({ onAuthError }) {
 
   return (
     <div>
-      <form className="card" onSubmit={handleAddService}>
-        <h2>Services (Haircut, Beard Shaving, Hair Color…)</h2>
-        <p className="mu" style={{ marginTop: -6, fontSize: 13 }}>
-          All employees can perform any of these services. They appear in the Front View dropdown.
-        </p>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-          {services.map((s) => (
-            <span
-              key={s._id}
-              className="badge"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px' }}
-            >
-              {s.name}
-              <button
-                type="button"
-                onClick={() => handleDeleteService(s)}
-                title={`Remove ${s.name}`}
-                style={{
-                  border: 0,
-                  background: 'transparent',
-                  color: 'var(--mu)',
-                  cursor: 'pointer',
-                  padding: 0,
-                  fontSize: 12,
-                  lineHeight: 1,
-                }}
-              >
-                ✕
-              </button>
-            </span>
-          ))}
-        </div>
-        <div style={{ display: 'flex', gap: 10, maxWidth: 460 }}>
-          <input
-            value={newService}
-            onChange={(e) => setNewService(e.target.value)}
-            placeholder="Add new service (e.g. Beard Shaving)"
-          />
-          <button className="b" type="submit" style={{ whiteSpace: 'nowrap' }}>
-            Add Service
-          </button>
-        </div>
-      </form>
-
       <form className="card" onSubmit={handleSaveEmployee}>
         <h2>{editId ? 'Edit Employee' : 'Add Employee'}</h2>
         <p className="mu" style={{ marginTop: -6, fontSize: 13 }}>

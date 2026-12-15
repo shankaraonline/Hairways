@@ -4,12 +4,14 @@ import CalendarPicker from './CalendarPicker';
 import AdminDashboard from './AdminDashboard';
 import AdminEntries from './AdminEntries';
 import AdminEmployees from './AdminEmployees';
+import AdminServices from './AdminServices';
 import AdminPayroll from './AdminPayroll';
 
 const TABS = [
   ['dash', 'Dashboard'],
   ['entries', 'Manual / Entries'],
-  ['employees', 'Employees & Services'],
+  ['employees', 'Employees'],
+  ['services', 'Services'],
   ['payroll', 'Payroll'],
 ];
 
@@ -89,6 +91,8 @@ export default function AdminPanel({ onLogout }) {
       )}
 
       {tab === 'employees' && <AdminEmployees onAuthError={onLogout} />}
+
+      {tab === 'services' && <AdminServices onAuthError={onLogout} />}
 
       {tab === 'payroll' && <AdminPayroll month={month} onAuthError={onLogout} />}
     </div>
