@@ -23,6 +23,26 @@ router.get('/', requireAdmin, (_req, res) => {
   res.json(employees);
 });
 
+const normName = (s) => String(s || '').trim().toLowerCase();
+const normPhone = (s) => String(s || '').replace(/[\s\-()]/g, '').trim();
+
+function findDuplicate(store, name, phone, excludeId = null) {
+  const targetName = normName(name);
+  const targetPhone = normPhone(phone);
+
+  for (const e of store.employees) {
+    if (e.active === false) continue;
+    if (excludeId && e._id === excludeId) continue;
+    if (normName(e.name) === targetName) {
+      return 'An employee with this name already exists.';
+    }
+    if (targetPhone && normPhone(e.phone) === targetPhone) {
+      return 'An employee with this phone number already exists.';
+    }
+  }
+  return null;
+}
+
 // Admin create employee (fixed 5% incentive on bills)
 router.post('/', requireAdmin, (req, res) => {
   const { name, phone = '', joiningDate, fixedSalary = 0 } = req.body || {};
@@ -32,6 +52,11 @@ router.post('/', requireAdmin, (req, res) => {
   }
 
   const store = getStore();
+  const dupError = findDuplicate(store, name, phone);
+  if (dupError) {
+    return res.status(409).json({ error: dupError });
+  }
+
   const employee = {
     _id: genId(),
     name: String(name).trim(),
@@ -61,6 +86,11 @@ router.put('/:id', requireAdmin, (req, res) => {
   const idx = store.employees.findIndex((e) => e._id === req.params.id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Employee not found.' });
+  }
+
+  const dupError = findDuplicate(store, name, phone, req.params.id);
+  if (dupError) {
+    return res.status(409).json({ error: dupError });
   }
 
   const updated = {

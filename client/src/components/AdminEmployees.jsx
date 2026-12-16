@@ -39,16 +39,39 @@ export default function AdminEmployees({ onAuthError }) {
     e.preventDefault();
     setErr('');
     setMsg('');
-    if (!form.name.trim() || !form.joiningDate) {
+    const cleanName = form.name.trim();
+    const cleanPhone = form.phone.trim();
+    const normPhone = (p) => p.replace(/[\s\-()]/g, '').trim();
+
+    if (!cleanName || !form.joiningDate) {
       setErr('Employee name and joining date are required.');
       return;
+    }
+
+    const dupName = employees.some(
+      (x) => x._id !== editId && x.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    if (dupName) {
+      setErr('An employee with this name already exists.');
+      return;
+    }
+
+    const targetPhone = normPhone(cleanPhone);
+    if (targetPhone) {
+      const dupPhone = employees.some(
+        (x) => x._id !== editId && normPhone(x.phone || '') === targetPhone
+      );
+      if (dupPhone) {
+        setErr('An employee with this phone number already exists.');
+        return;
+      }
     }
 
     setSaving(true);
     try {
       const payload = {
-        name: form.name.trim(),
-        phone: form.phone.trim(),
+        name: cleanName,
+        phone: cleanPhone,
         joiningDate: form.joiningDate,
         fixedSalary: Number(form.fixedSalary) || 0,
       };
